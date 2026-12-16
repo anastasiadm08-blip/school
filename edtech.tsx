@@ -296,7 +296,8 @@ const PRICING_PLANS = [
       'Старт ровно с вашей точки — пропускаем все знакомые темы',
       'Гибкое расписание с учетом школы, секций и смен',
       'Целевой фокус: интенсив к ЕГЭ/ОГЭ, перечневые олимпиады или проект',
-      'Прямой контакт преподавателя с родителем и личный трекер прогресса'
+      'Прямой контакт преподавателя с родителем и личный трекер прогресса
+      'Один раз в неделю по полтора часа, т.е 4 раза в месяц'
     ]
   }
 ];
@@ -735,7 +736,7 @@ export default function App() {
                     <FastForward className="w-4 h-4" />
                   </div>
                   <p className="text-sm text-slate-700 leading-snug">
-                    <strong className="text-slate-950">Никакой повторения:</strong> стартуем с
+                    <strong className="text-slate-950">Без повторения базы:</strong> стартуем с
                     реального уровня ученика
                   </p>
                 </div>
@@ -1441,7 +1442,10 @@ export default function App() {
                       <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded text-indigo-200">
                         @lru_cache
                       </code>
-                      , обработка строк, маски IP-сетей (`ipaddress`), теория игр №19–21 — с
+                      , обработка строк, маски IP-сетей 
+                      <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded text-indigo-200">
+                        ipaddress
+                      </code>, теория игр №19–21 — с
                       пониманием сути, а не заучиванием шаблонов, которые ломаются на реальном
                       экзамене.
                     </span>
@@ -1581,11 +1585,10 @@ export default function App() {
                   <FastForward className="w-5 h-5" />
                 </div>
                 <h3 className="text-lg font-bold text-white mb-2">
-                  Индивидуальная программа без воды
+                  Индивидуальная программа
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Знаете Scratch или базу циклов — пропускаем и идем дальше. Никто не ждет отстающих
-                  и не топчется на месте полгода ради растягивания курса.
+                  Знаете Scratch или базу циклов — пропускаем и идем дальше, подстраимваемся под ученика
                 </p>
               </div>
 
