@@ -3542,7 +3542,7 @@ export default function App() {
         return;
       }
 
-      const res = await fetch(const res = await fetch('https://srm-anastasiadm08.msk1.amvera.tech/api/lead', {
+      const res = await fetch('https://srm-anastasiadm08.msk1.amvera.tech/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
