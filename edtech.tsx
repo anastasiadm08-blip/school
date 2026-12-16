@@ -39,6 +39,10 @@ const BRAND_NAME = "CodeTrack";
 // Прямая ссылка на Telegram школы
 const TELEGRAM_CONTACT_URL = "https://t.me/codetrack_school";
 
+// TODO: переключить на false после подключения реального бэкенда (/api/lead или Telegram-бота),
+// чтобы при ошибке сети/сервера форма показывала сообщение об ошибке, а не экран успеха
+const DEMO_MODE = true;
+
 // Исходный код для кнопки копирования в интерактивном окне IDE
 const IDE_RAW_SNIPPETS = {
   'bot.py': `from aiogram import Router, types
@@ -91,25 +95,33 @@ def solve() -> None:
 if __name__ == "__main__":
     solve()`,
 
-  'kege_27.py': `K = 89
+  'kege_27.py': `from math import dist
 
-def solve_file(path: str) -> int:
+def centroid(cluster: list[tuple[float, float]]) -> tuple[float, float]:
+    return min(cluster, key=lambda p: sum(dist(p, q) for q in cluster))
+
+def split_clusters(points: list[tuple[float, float]], eps: float):
+    clusters = []
+    while points:
+        queue = [points.pop()]
+        for p in queue:
+            near = [q for q in points if dist(p, q) < eps]
+            for q in near:
+                points.remove(q)
+                queue.append(q)
+        clusters.append(queue)
+    return [c for c in clusters if len(c) > 10]
+
+def solve_file(path: str, eps: float) -> tuple[int, int]:
     with open(path) as f:
-        n = int(f.readline())
-        min_pref: list[int | None] = [None] * K
-        min_pref[0] = 0
-        pref, best_sum = 0, 0
+        pts = [tuple(map(float, line.replace(",", ".").split())) for line in f]
+    centers = [centroid(c) for c in split_clusters(pts, eps)]
+    px = int(sum(x for x, _ in centers) / len(centers) * 10_000)
+    py = int(sum(y for _, y in centers) / len(centers) * 10_000)
+    return px, py
 
-        for _ in range(n):
-            pref += int(f.readline())
-            rem = pref % K
-            if min_pref[rem] is not None:
-                best_sum = max(best_sum, pref - min_pref[rem])
-            else:
-                min_pref[rem] = pref
-    return best_sum
-
-print(solve_file("27_A.txt"), solve_file("27_B.txt"))`
+print("A:", solve_file("27_A.txt", 1.0))
+print("B:", solve_file("27_B.txt", 1.0))`
 };
 
 // 4 сценария «Конструктора точки старта» (#track)
@@ -120,9 +132,9 @@ const START_SCENARIOS = [
     title: '9–10 лет, совсем с нуля',
     skipTag: 'МЯГКИЙ ВХОД → PYTHON',
     skipHighlight: false,
-    route: 'Короткий старт со Scratch → плавный переход в текстовый код на Python',
+    route: 'Короткий старт со Scratch → плавный переход в Python',
     description:
-      'Короткий старт со Scratch для понимания циклов, условий и координат без страха перед клавиатурой и синтаксическими опечатками, затем плавный переход в настоящий Python.',
+      'Знакомимся с циклами, условиями и координатами через мини-игры без страха перед клавиатурой и опечатками, а затем переносим эту логику в настоящий текстовый код.',
     formDirection: 'Программирование с нуля (9–17 лет)',
     suggestedAge: '10'
   },
@@ -130,11 +142,11 @@ const START_SCENARIOS = [
     id: 'age_11_17_or_scratch',
     badge: 'Сценарий 02 • Без детских блоков',
     title: '11–17 лет с нуля (или уже знаком со Scratch)',
-    skipTag: '✓ SCRATCH ПОЛНОСТЬЮ ПРОПУСКАЕМ!',
+    skipTag: '✓ SCRATCH ПРОПУСКАЕМ',
     skipHighlight: true,
-    route: 'Начинаем с 1-го урока со взрослого текстового кода на Python и алгоритмической логики',
+    route: 'С 1-го урока пишем текстовый код на Python',
     description:
-      'Scratch полностью пропускаем! Сразу настраиваем взрослую IDE, изучаем структуры данных, условия, циклы, функции и учимся самостоятельно проектировать алгоритмы.',
+      'Сразу настраиваем рабочую IDE, разбираем структуры данных, условия, циклы и функции, учимся самостоятельно проектировать алгоритмы и отлаживать код.',
     formDirection: 'Программирование с нуля (9–17 лет)',
     suggestedAge: '13'
   },
@@ -142,23 +154,23 @@ const START_SCENARIOS = [
     id: 'knows_python_base',
     badge: 'Сценарий 03 • Для продолжающих',
     title: 'Уже знает базу Python',
-    skipTag: '✓ SCRATCH И БАЗОВЫЕ ТЕМЫ ПРОПУСКАЕМ!',
+    skipTag: '✓ ПРОПУСКАЕМ БАЗУ',
     skipHighlight: true,
-    route: 'Сразу углубленный Python, прикладные IT-проекты (боты, веб, БД, Git) или олимпиадный трек',
+    route: 'Сразу прикладные IT-проекты или олимпиадный трек',
     description:
-      'Scratch и базовые темы пропускаем! Входная диагностика определяет ученика сразу на его реальный уровень: создание сервисов для портфолио на GitHub или спортивные алгоритмы.',
-    formDirection: 'Для продолжающих (пропускаем Scratch / базу)',
+      'Входная диагностика определяет реальный уровень: сразу переходим к созданию ботов, веб-сервисов с базами данных и портфолио на GitHub или к спортивным алгоритмам.',
+    formDirection: 'Для продолжающих (пропускаем базу)',
     suggestedAge: '14'
   },
   {
     id: 'exam_prep_target',
     badge: 'Сценарий 04 • Целевой экзамен',
     title: 'Нужна подготовка к ОГЭ или ЕГЭ',
-    skipTag: '✓ ОТДЕЛЬНЫЙ ЭКЗАМЕНАЦИОННЫЙ КУРС',
+    skipTag: '✓ ЦЕЛЕВОЙ КУРС',
     skipHighlight: true,
-    route: 'Без лишних общих модулей: входной срез по кодификатору ФИПИ и работа строго на целевой балл',
+    route: 'Входной пробник по ФИПИ → работа строго на балл',
     description:
-      'Самостоятельный курс для 8–9 или 10–11 классов. Определяем текущий балл на диагностике, закрываем пробелы в Python и системно отрабатываем все задания экзамена.',
+      'Самостоятельный курс для 8–9 или 10–11 классов без лишних общих модулей: закрываем пробелы в Python и системно отрабатываем все задания актуального экзамена.',
     formDirection: 'Отдельный курс ЕГЭ / КЕГЭ по информатике (10–11 кл.)',
     suggestedAge: '16'
   }
@@ -169,7 +181,7 @@ const STUDENT_PROJECTS = [
   {
     id: 1,
     category: 'dev',
-    categoryLabel: 'Промышленная разработка',
+    categoryLabel: 'Прикладная разработка',
     title: 'Асинхронный Telegram-бот планировщик',
     age: '13–17 лет',
     stack: ['Python 3.12', 'aiogram 3', 'aiosqlite', 'FSM', 'Linux VPS'],
@@ -185,7 +197,7 @@ const STUDENT_PROJECTS = [
   {
     id: 2,
     category: 'dev',
-    categoryLabel: 'Промышленная разработка',
+    categoryLabel: 'Прикладная разработка',
     title: 'Многостраничный веб-сервис с API',
     age: '12–17 лет',
     stack: ['HTML/CSS', 'JS', 'FastAPI', 'REST API', 'GitHub'],
@@ -218,16 +230,16 @@ const STUDENT_PROJECTS = [
     id: 4,
     category: 'exams',
     categoryLabel: 'ОГЭ / ЕГЭ',
-    title: 'Задачи №24–27 КЕГЭ и №15.2 ОГЭ на полный балл',
+    title: 'Задачи №24–27 КЕГЭ и №16 ОГЭ на полный балл',
     age: '14–17 лет (8–11 кл.)',
-    stack: ['Python', 'Потоковое чтение файлов', 'Префиксные суммы', 'Сортировки'],
+    stack: ['Python', 'Кластеризация', 'Обработка строк', 'Алгоритмы O(N log N)'],
     learned:
-      'Учится писать безошибочный алгоритмический код без переполнения памяти на файлах в 2.5 миллиона строк и перепроверять ответы аналитическим и программным способом.',
+      'Учится решать сложные задачи второй части актуального формата ФИПИ: кластеризацию и поиск центроидов в №27, обработку больших файлов в №24–26 и перепроверку двумя способами.',
     terminalPreview: [
       { type: 'cmd', text: '$ python3 kege_27.py' },
-      { type: 'info', text: '27_A.txt (N = 950) -> 184408 | Verification: OK' },
-      { type: 'info', text: '27_B.txt (N = 2_500_000) -> 49182735491 (0.64 sec)' },
-      { type: 'ok', text: 'Итог по критериям ФИПИ: 2/2 первичных балла' }
+      { type: 'info', text: '27_A.txt (2 clusters) -> (43812, 31940) | OK' },
+      { type: 'info', text: '27_B.txt (3 clusters, outliers skipped) -> (51204, 48715)' },
+      { type: 'ok', text: 'Итог по критериям ФИПИ: 2/2 первичных балла (0.38 sec)' }
     ]
   },
   {
@@ -245,6 +257,22 @@ const STUDENT_PROJECTS = [
       { type: 'info', text: 'Entities spawned: 24 • AABB Collisions active' },
       { type: 'ok', text: 'Level completed • Highscore saved to state.json' }
     ]
+  },
+  {
+    id: 6,
+    category: 'dev',
+    categoryLabel: 'Прикладная разработка',
+    title: 'Парсер и трекер цен с уведомлениями',
+    age: '11–15 лет',
+    stack: ['Python', 'httpx', 'BeautifulSoup', 'JSON', 'Telegram API'],
+    learned:
+      'Учится работать с HTTP-запросами и разбором HTML-страниц, структурировать данные в JSON, настраивать запуск скрипта по расписанию и отправлять автоматические уведомления.',
+    terminalPreview: [
+      { type: 'cmd', text: '$ python3 price_watcher.py --check' },
+      { type: 'info', text: 'Fetched 12 items via httpx (0.42 sec)' },
+      { type: 'info', text: 'Price drop detected: -18% on tracked_item_04' },
+      { type: 'ok', text: '[Telegram Alert] Уведомление отправлено пользователю' }
+    ]
   }
 ];
 
@@ -259,7 +287,7 @@ const PRICING_PLANS = [
     description:
       'Живые занятия в малой группе строго одного уровня: для основного трека Python или отдельного курса ОГЭ / ЕГЭ.',
     features: [
-      '4 занятия в месяц по 100 минут (90 мин урок + 10 мин перерыв)',
+      '4 занятия в месяц (1 раз в неделю) по 100 минут (90 мин урок + 10 мин перерыв)',
       'Подбор мини-группы 3–5 человек строго по уровню и возрасту',
       'Проверка ДЗ с ручным ревью кода и разбором ошибок',
       'Закрытый чат с преподавателем для вопросов между уроками',
@@ -292,12 +320,12 @@ const PRICING_PLANS = [
     description:
       'Полностью персональная программа, гибкое расписание и 100% внимания преподавателя под конкретную цель.',
     features: [
-      'Индивидуальные занятия 1-на-1 по персональной траектории',
+      // TODO: уточнить точное количество/длительность уроков под твою цену (например, 4 по 90 мин или 8 по 60 мин)
+      '4 индивидуальных занятия в месяц по 90 минут (или 8 уроков по 45 минут) 1-на-1',
       'Старт ровно с вашей точки — пропускаем все знакомые темы',
       'Гибкое расписание с учетом школы, секций и смен',
       'Целевой фокус: интенсив к ЕГЭ/ОГЭ, перечневые олимпиады или проект',
-      'Прямой контакт преподавателя с родителем и личный трекер прогресса
-      'Один раз в неделю по полтора часа, т.е 4 раза в месяц'
+      'Прямой контакт преподавателя с родителем и личный трекер прогресса'
     ]
   }
 ];
@@ -321,8 +349,8 @@ const FAQ_ITEMS = [
     a: 'Знания и тема не теряются. После каждого урока сохраняется HD-запись и весь написанный код, а перед следующим занятием группы преподаватель проводит с учеником короткий индивидуальный мини-разбор темы, чтобы он спокойно выполнил практику и уверенно продолжил работу вместе со всеми.'
   },
   {
-    q: 'Как выбрать между олимпиадным треком, промышленной разработкой и курсом ОГЭ/ЕГЭ?',
-    a: 'Выбирать вслепую заранее не нужно. На бесплатном 45-минутном уроке-диагностике мы смотрим, как школьник рассуждает на реальных задачах, и обсуждаем цели семьи. Если впереди 9 или 11 класс — фокусируемся на ОГЭ/КЕГЭ или перечневых олимпиадах (дающих шанс на БВИ в топ-вузы). Если ученик в 5–8 классе или хочет создавать работающие сервисы — идем в Python и промышленную разработку с портфолио на GitHub.'
+    q: 'Как выбрать между олимпиадным треком, прикладной разработкой и курсом ОГЭ/ЕГЭ?',
+    a: 'Выбирать вслепую заранее не нужно. На бесплатном 45-минутном уроке-диагностике мы смотрим, как школьник рассуждает на реальных задачах, и обсуждаем цели семьи. Если впереди 9 или 11 класс — фокусируемся на ОГЭ/КЕГЭ или перечневых олимпиадах (дающих шанс на БВИ в топ-вузы). Если ученик в 5–8 классе или хочет создавать работающие сервисы — идем в Python и прикладную разработку с портфолио на GitHub.'
   },
   {
     q: 'Как производится оплата и выдаются ли чеки?',
@@ -372,6 +400,7 @@ export default function App() {
   // СТРОГО ПО 152-ФЗ РФ: чекбокс согласия по умолчанию НЕ отмечен
   const [consentChecked, setConsentChecked] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -394,6 +423,7 @@ export default function App() {
 
     if (preset.direction || preset.planName || preset.age) {
       setIsSuccess(false);
+      setSubmitError('');
       setFormState((prev) => ({
         ...prev,
         ...(preset.direction ? { direction: preset.direction } : {}),
@@ -461,7 +491,9 @@ export default function App() {
     }
 
     const cleanContact = formState.contact.trim();
-    const isTelegramHandle = /^@[a-zA-Z0-9_]{3,32}$/.test(cleanContact) || /^[a-zA-Z][a-zA-Z0-9_]{3,32}$/.test(cleanContact);
+    const isTelegramHandle =
+      /^@[a-zA-Z0-9_]{3,32}$/.test(cleanContact) ||
+      /^[a-zA-Z][a-zA-Z0-9_]{3,32}$/.test(cleanContact);
     const digitsCount = cleanContact.replace(/\D/g, '').length;
     if (!cleanContact || (!isTelegramHandle && digitsCount < 10)) {
       nextErrors.contact = 'Введите корректный телефон (+7...) или @username в Telegram';
@@ -476,9 +508,10 @@ export default function App() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  // Отправка заявки POST /api/lead с надежным fallback для Preview
+  // Отправка заявки POST /api/lead (с безопасным разделением DEMO_MODE и боевого режима)
   const handleLeadSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     if (!validateLeadForm()) return;
 
     setIsSending(true);
@@ -495,6 +528,12 @@ export default function App() {
     };
 
     try {
+      if (DEMO_MODE) {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        setIsSuccess(true);
+        return;
+      }
+
       const res = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -502,13 +541,13 @@ export default function App() {
       });
 
       if (!res.ok) {
-        await new Promise((resolve) => setTimeout(resolve, 650));
+        throw new Error(`HTTP ${res.status}`);
       }
       setIsSuccess(true);
     } catch {
-      // В preview-окружении без бэкенда плавно переводим в успешный экран
-      await new Promise((resolve) => setTimeout(resolve, 650));
-      setIsSuccess(true);
+      setSubmitError(
+        'Не удалось отправить заявку. Попробуйте еще раз или напишите нам напрямую в Telegram.'
+      );
     } finally {
       setIsSending(false);
     }
@@ -713,9 +752,9 @@ export default function App() {
 
               {/* Главный заголовок */}
               <h1 className="text-2xl sm:text-4xl lg:text-[38px] font-extrabold tracking-tight text-slate-950 leading-[1.16]">
-                Онлайн-школа программирования для школьников 9–17 лет:{' '}
+                Программирование для школьников 9–17 лет:{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-blue-600 to-emerald-600">
-                  от базы Python до реальных IT-проектов, олимпиад и высоких баллов на ОГЭ / ЕГЭ
+                  от Python до IT-проектов, олимпиад и ОГЭ / ЕГЭ
                 </span>
               </h1>
 
@@ -737,7 +776,7 @@ export default function App() {
                   </div>
                   <p className="text-sm text-slate-700 leading-snug">
                     <strong className="text-slate-950">Без повторения базы:</strong> стартуем с
-                    реального уровня ученика
+                    реального уровня ученика.
                   </p>
                 </div>
 
@@ -871,11 +910,11 @@ export default function App() {
                 <div className="px-4 py-1.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
                   <span>
                     {activeIdeTab === 'bot.py' &&
-                      'Промышленная разработка • aiogram 3 + aiosqlite (SQLite)'}
+                      'Прикладная разработка • aiogram 3 + aiosqlite (SQLite)'}
                     {activeIdeTab === 'olymp.py' &&
                       'Олимпиадный трек • Бинарный поиск по ответу за O(N log X)'}
                     {activeIdeTab === 'kege_27.py' &&
-                      'КЕГЭ №27 Файл B • Префиксные суммы по модулю K=89 за O(N)'}
+                      'КЕГЭ №27 (актуальный формат) • Кластеризация и поиск центроидов'}
                   </span>
                   <span className="text-slate-500">Python 3.12 • UTF-8</span>
                 </div>
@@ -941,26 +980,30 @@ export default function App() {
                   )}
 
                   {activeIdeTab === 'kege_27.py' && (
-                    <div className="min-w-[475px] space-y-0.5">
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">01</span><span>K = <span className="text-amber-300">89</span></span></div>
+                    <div className="min-w-[495px] space-y-0.5">
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">01</span><span><span className="text-purple-400">from</span> <span className="text-sky-300">math</span> <span className="text-purple-400">import</span> dist</span></div>
                       <div className="flex"><span className="w-7 text-slate-600 select-none">02</span><span>&nbsp;</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">03</span><span><span className="text-purple-400">def</span> <span className="text-sky-400">solve_file</span>(path: str) -&gt; int:</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">04</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">with</span> <span className="text-amber-200">open</span>(path) <span className="text-purple-400">as</span> f:</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">05</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;n = <span className="text-amber-200">int</span>(f.readline())</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">06</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min_pref: list[int | <span className="text-purple-400">None</span>] = [<span className="text-purple-400">None</span>] * K</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">07</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min_pref[<span className="text-amber-300">0</span>] = <span className="text-amber-300">0</span></span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">08</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pref, best_sum = <span className="text-amber-300">0</span>, <span className="text-amber-300">0</span></span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">09</span><span>&nbsp;</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">10</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">for</span> _ <span className="text-purple-400">in</span> <span className="text-amber-200">range</span>(n):</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">11</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pref += <span className="text-amber-200">int</span>(f.readline())</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">12</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rem = pref % K</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">13</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">if</span> min_pref[rem] <span className="text-purple-400">is not None</span>:</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">14</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;best_sum = <span className="text-amber-200">max</span>(best_sum, pref - min_pref[rem])</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">15</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">else</span>:</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">16</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min_pref[rem] = pref</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">17</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">return</span> best_sum</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">18</span><span>&nbsp;</span></div>
-                      <div className="flex"><span className="w-7 text-slate-600 select-none">19</span><span><span className="text-amber-200">print</span>(solve_file(<span className="text-emerald-300">&quot;27_A.txt&quot;</span>), solve_file(<span className="text-emerald-300">&quot;27_B.txt&quot;</span>))</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">03</span><span><span className="text-purple-400">def</span> <span className="text-sky-400">centroid</span>(cluster: list[tuple[float, float]]):</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">04</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">return</span> <span className="text-amber-200">min</span>(cluster, key=<span className="text-purple-400">lambda</span> p: <span className="text-amber-200">sum</span>(dist(p, q) <span className="text-purple-400">for</span> q <span className="text-purple-400">in</span> cluster))</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">05</span><span>&nbsp;</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">06</span><span><span className="text-purple-400">def</span> <span className="text-sky-400">split_clusters</span>(points: list[tuple[float, float]], eps: float):</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">07</span><span>&nbsp;&nbsp;&nbsp;&nbsp;clusters = []</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">08</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">while</span> points:</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">09</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;queue = [points.pop()]</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">10</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">for</span> p <span className="text-purple-400">in</span> queue:</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">11</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;near = [q <span className="text-purple-400">for</span> q <span className="text-purple-400">in</span> points <span className="text-purple-400">if</span> dist(p, q) &lt; eps]</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">12</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">for</span> q <span className="text-purple-400">in</span> near:</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">13</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;points.remove(q); queue.append(q)</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">14</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;clusters.append(queue)</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">15</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">return</span> [c <span className="text-purple-400">for</span> c <span className="text-purple-400">in</span> clusters <span className="text-purple-400">if</span> <span className="text-amber-200">len</span>(c) &gt; <span className="text-amber-300">10</span>]</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">16</span><span>&nbsp;</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">17</span><span><span className="text-purple-400">def</span> <span className="text-sky-400">solve_file</span>(path: str, eps: float) -&gt; tuple[int, int]:</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">18</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">with</span> <span className="text-amber-200">open</span>(path) <span className="text-purple-400">as</span> f:</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">19</span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pts = [<span className="text-amber-200">tuple</span>(<span className="text-amber-200">map</span>(float, s.replace(<span className="text-emerald-300">&quot;,&quot;</span>, <span className="text-emerald-300">&quot;.&quot;</span>).split())) <span className="text-purple-400">for</span> s <span className="text-purple-400">in</span> f]</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">20</span><span>&nbsp;&nbsp;&nbsp;&nbsp;centers = [centroid(c) <span className="text-purple-400">for</span> c <span className="text-purple-400">in</span> split_clusters(pts, eps)]</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">21</span><span>&nbsp;&nbsp;&nbsp;&nbsp;px = <span className="text-amber-200">int</span>(<span className="text-amber-200">sum</span>(x <span className="text-purple-400">for</span> x, _ <span className="text-purple-400">in</span> centers) / <span className="text-amber-200">len</span>(centers) * <span className="text-amber-300">10_000</span>)</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">22</span><span>&nbsp;&nbsp;&nbsp;&nbsp;py = <span className="text-amber-200">int</span>(<span className="text-amber-200">sum</span>(y <span className="text-purple-400">for</span> _, y <span className="text-purple-400">in</span> centers) / <span className="text-amber-200">len</span>(centers) * <span className="text-amber-300">10_000</span>)</span></div>
+                      <div className="flex"><span className="w-7 text-slate-600 select-none">23</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span className="text-purple-400">return</span> px, py</span></div>
                     </div>
                   )}
                 </div>
@@ -1014,10 +1057,10 @@ export default function App() {
                     ) : (
                       <div className="space-y-1 text-[11px] leading-relaxed">
                         <div className="text-sky-400">
-                          stdout: 184408 49182735491
+                          stdout: A -&gt; (43812, 31940) | B -&gt; (51204, 48715)
                         </div>
                         <div className="text-emerald-400 font-medium">
-                          27_A.txt (N = 950): 184408 | 27_B.txt (N = 2_500_000): 49182735491 | O(N) single pass • 0.64 sec • 2/2 первичных балла
+                          Кластеров найдено: A = 2, B = 3 (аномалии отфильтрованы) • 0.38 sec • 2/2 первичных балла
                         </div>
                       </div>
                     )}
@@ -1167,7 +1210,7 @@ export default function App() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  {/* Карточка Scratch (4 колонки — компактная, с четкой пометкой пропуска) */}
+                  {/* Карточка Scratch (5 колонок — компактная, с четкой пометкой пропуска) */}
                   <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-4">
@@ -1263,7 +1306,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Направление 2: Промышленная разработка */}
+                  {/* Направление 2: Прикладная разработка */}
                   <div className="rounded-3xl bg-[#0D1117] text-white border border-slate-800 p-6 sm:p-8 flex flex-col justify-between shadow-lg">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-4">
@@ -1273,7 +1316,7 @@ export default function App() {
                         <FolderGit2 className="w-5 h-5 text-emerald-400 shrink-0" />
                       </div>
                       <h5 className="text-xl sm:text-2xl font-bold text-white mb-3">
-                        Промышленная разработка
+                        Прикладная разработка IT-проектов
                       </h5>
                       <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-5">
                         Создание реальных IT-продуктов: асинхронные Telegram-боты, клиент-серверные
@@ -1376,9 +1419,10 @@ export default function App() {
                     <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     <span>
                       <strong className="text-white">
-                        Пишем задание 15.2 на настоящем Python вместо школьного Кумира
+                        Пишем задание №16 на настоящем Python
                       </strong>{' '}
-                      — навык остается с учеником для профильного 10 класса, КЕГЭ и реальных задач.
+                      и разбираем логику алгоритмов без заучивания шаблонов — этот навык напрямую
+                      работает на профильный 10 класс и будущий КЕГЭ.
                     </span>
                   </li>
                   <li className="flex items-start gap-3">
@@ -1442,12 +1486,12 @@ export default function App() {
                       <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded text-indigo-200">
                         @lru_cache
                       </code>
-                      , обработка строк, маски IP-сетей 
+                      , обработка строк, маски IP-сетей (
                       <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded text-indigo-200">
                         ipaddress
-                      </code>, теория игр №19–21 — с
-                      пониманием сути, а не заучиванием шаблонов, которые ломаются на реальном
-                      экзамене.
+                      </code>
+                      ), теория игр №19–21 — с пониманием сути, а не заучиванием шаблонов, которые
+                      ломаются на реальном экзамене.
                     </span>
                   </li>
                   <li className="flex items-start gap-3">
@@ -1456,8 +1500,8 @@ export default function App() {
                       <strong className="text-white">
                         Глубокая проработка сложных задач №24, 25, 26 и 27:
                       </strong>{' '}
-                      эффективные алгоритмы за O(N) и O(N log N) для обработки больших файлов B на
-                      2+ миллиона строк.
+                      обработка больших строк и файлов, кластеризация и поиск центроидов в №27,
+                      эффективные алгоритмы за O(N log N).
                     </span>
                   </li>
                   <li className="flex items-start gap-3">
@@ -1585,10 +1629,12 @@ export default function App() {
                   <FastForward className="w-5 h-5" />
                 </div>
                 <h3 className="text-lg font-bold text-white mb-2">
-                  Индивидуальная программа
+                  Индивидуальная программа без воды
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Знаете Scratch или базу циклов — пропускаем и идем дальше, подстраимваемся под ученика
+                  Уже знакомы с базовым синтаксисом и циклами — пропускаем вводный блок и идем
+                  дальше. Никто не ждет отстающих и не топчется на месте полгода ради растягивания
+                  курса.
                 </p>
               </div>
 
@@ -1667,7 +1713,7 @@ export default function App() {
             <div className="flex flex-wrap gap-2">
               {[
                 { id: 'all', label: 'Все' },
-                { id: 'dev', label: 'Промышленная разработка' },
+                { id: 'dev', label: 'Прикладная разработка' },
                 { id: 'olymp', label: 'Олимпиады' },
                 { id: 'exams', label: 'ОГЭ / ЕГЭ' },
                 { id: 'games', label: '2D-игры' }
@@ -1689,57 +1735,63 @@ export default function App() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {visibleProjects.map((project) => (
-              <div
-                key={project.id}
-                className="rounded-3xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-all shadow-2xs"
-              >
-                {/* Консольный блок-превью проекта */}
-                <div className="bg-[#0D1117] px-5 py-4 border-b border-slate-800 font-mono text-xs">
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-2.5">
-                    <span className="text-slate-200 font-semibold">{project.categoryLabel}</span>
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                      {project.age}
-                    </span>
-                  </div>
-                  <div className="space-y-1 text-[11px] leading-relaxed">
-                    {project.terminalPreview.map((row, i) => (
-                      <div
-                        key={i}
-                        className={
-                          row.type === 'cmd'
-                            ? 'text-sky-300'
-                            : row.type === 'ok'
-                            ? 'text-emerald-400 font-medium'
-                            : 'text-slate-400'
-                        }
-                      >
-                        {row.text}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Описание и стек */}
-                <div className="p-6 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-950 mb-2">{project.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">{project.learned}</p>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-1.5">
-                    {project.stack.map((tag) => (
-                      <span
-                        key={tag}
-                        className="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium"
-                      >
-                        {tag}
+            {visibleProjects.map((project, idx) => {
+              const isOddLast =
+                visibleProjects.length % 2 === 1 && idx === visibleProjects.length - 1;
+              return (
+                <div
+                  key={project.id}
+                  className={`rounded-3xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-all shadow-2xs ${
+                    isOddLast ? 'md:col-span-2' : ''
+                  }`}
+                >
+                  {/* Консольный блок-превью проекта */}
+                  <div className="bg-[#0D1117] px-5 py-4 border-b border-slate-800 font-mono text-xs">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-2.5">
+                      <span className="text-slate-200 font-semibold">{project.categoryLabel}</span>
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                        {project.age}
                       </span>
-                    ))}
+                    </div>
+                    <div className="space-y-1 text-[11px] leading-relaxed">
+                      {project.terminalPreview.map((row, i) => (
+                        <div
+                          key={i}
+                          className={
+                            row.type === 'cmd'
+                              ? 'text-sky-300'
+                              : row.type === 'ok'
+                              ? 'text-emerald-400 font-medium'
+                              : 'text-slate-400'
+                          }
+                        >
+                          {row.text}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Описание и стек */}
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-xl font-bold text-slate-950 mb-2">{project.title}</h3>
+                      <p className="text-sm text-slate-600 leading-relaxed">{project.learned}</p>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-1.5">
+                      {project.stack.map((tag) => (
+                        <span
+                          key={tag}
+                          className="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1786,7 +1838,8 @@ export default function App() {
               <blockquote className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-snug">
                 «Говорим с учениками на одном языке без школьного занудства, но требуем реального
                 понимания каждой строчки кода. Если ученик уже знает базу — не тратим его время на
-                Scratch и элементарные циклы, а сразу даем задачи, от которых растут мозги».
+                повторение элементарных тем, а сразу даем задачи, которые реально учат думать и
+                проектировать код».
               </blockquote>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
@@ -2037,8 +2090,8 @@ export default function App() {
                 Знакомство без стресса
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Узнаем интересы школьника, прошлый опыт в коде и математике (кружки, Scratch,
-                самостоятельный Python) или целевой балл на предстоящем ОГЭ / ЕГЭ.
+                Узнаем интересы школьника, прошлый опыт в коде и математике (школьные кружки,
+                самостоятельные проекты на Python) или целевой балл на предстоящем ОГЭ / ЕГЭ.
               </p>
             </div>
 
@@ -2075,8 +2128,9 @@ export default function App() {
                 Встреча с родителем
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Даем честную оценку знаний, показываем персональный план (с пропуском Scratch и
-                базы, если ребенок готов идти дальше) и рекомендуем оптимальную группу или формат.
+                Даем честную оценку знаний, показываем персональный план (без повторения уже
+                пройденных тем, если ребенок готов идти дальше) и рекомендуем оптимальную группу или
+                формат.
               </p>
             </div>
           </div>
@@ -2151,8 +2205,7 @@ export default function App() {
 
                   <p className="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
                     Проверим реальный уровень в коде или по кодификатору ФИПИ, пропустим уже
-                    знакомые модули (и Scratch для ребят с опытом или 11+ лет) и составим личный
-                    маршрут обучения.
+                    знакомые модули и составим понятный личный маршрут обучения.
                   </p>
 
                   <div className="mt-8 space-y-3.5 text-sm text-slate-200">
@@ -2193,8 +2246,7 @@ export default function App() {
                       Заявка принята!
                     </h3>
                     <p className="text-slate-600 text-sm sm:text-base mt-2.5 max-w-md leading-relaxed">
-                      Заявка принята! Напишите нам в Telegram или дождитесь сообщения в течение 30
-                      минут.
+                      Напишите нам в Telegram или дождитесь сообщения в течение 30 минут.
                     </p>
 
                     <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -2211,6 +2263,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setIsSuccess(false);
+                          setSubmitError('');
                           setConsentChecked(false);
                           setFormState((prev) => ({
                             ...prev,
@@ -2373,8 +2426,8 @@ export default function App() {
                         <option value="Программирование с нуля (9–17 лет)">
                           Программирование с нуля (9–17 лет)
                         </option>
-                        <option value="Для продолжающих (пропускаем Scratch / базу)">
-                          Для продолжающих (пропускаем Scratch / базу)
+                        <option value="Для продолжающих (пропускаем базу)">
+                          Для продолжающих (пропускаем базу)
                         </option>
                         <option value="Отдельный курс ОГЭ по информатике (8–9 кл.)">
                           Отдельный курс ОГЭ по информатике (8–9 кл.)
@@ -2421,6 +2474,13 @@ export default function App() {
                         })}
                       </div>
                     </div>
+
+                    {submitError && (
+                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                        <span>{submitError}</span>
+                      </div>
+                    )}
 
                     {/* КНОПКА ОТПРАВКИ ФОРМЫ */}
                     <div className="pt-1">
