@@ -735,8 +735,8 @@ export default function App() {
                     <FastForward className="w-4 h-4" />
                   </div>
                   <p className="text-sm text-slate-700 leading-snug">
-                    <strong className="text-slate-950">Никакой уравниловки:</strong> стартуем с
-                    реального уровня ученика без повтора знакомых тем.
+                    <strong className="text-slate-950">Никакого повторения:</strong> стартуем с
+                    реального уровня ученика
                   </p>
                 </div>
 
