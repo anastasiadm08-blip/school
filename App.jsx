@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 
 // Единая константа названия школы — динамически подставляется во все секции, документы и подвал
-const BRAND_NAME = "CodeTrack";
+const BRAND_NAME = "Кодус";
 
 // Прямая ссылка на Telegram школы
 const TELEGRAM_CONTACT_URL = "https://t.me/codetrack_school";
