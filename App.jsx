@@ -1768,8 +1768,8 @@ export default function App() {
                   <img
                     src={FOUNDER_PHOTO_SRC}
                     alt={`Анастасия Грызунова — основатель и ведущий преподаватель ${BRAND_NAME}`}
-                    width=640
-                    height=926
+                    width={640}
+                    height={926}
                     loading="lazy"
                     className="w-full h-auto block object-cover"
                   />
